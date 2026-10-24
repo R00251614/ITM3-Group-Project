@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MFA demo</title>
+</head>
+<body>
+
+  <!-- LOGIN PAGE -->
+  <div id="loginPage">
+    <h1>Sign in</h1>
+
+    <form id="loginForm">
+      <div>
+        <label for="email">Email</label><br>
+        <input type="email" id="email" value="" required>
+      </div>
+      <div>
+        <label for="password">Password</label><br>
+        <input type="password" id="password" value="" required>
+      </div>
+      <div>
+        <label for="mfaCode">Authentication code (6-digit)</label><br>
+        <input type="text" id="mfaCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" value="" required>
+      </div>
+      <button type="submit">Verify &amp; sign in</button>
+    </form>
+  </div>
+
+  <!-- HOMEPAGE (authenticated) -->
+  <div id="homePage" hidden>
+    <h1>Home</h1>
+    <p>Signed in as: <span id="userEmailDisplay"></span></p>
+
+    <button id="logoutBtn">Sign out</button>
+
+  </div>
+
+  <script>
+    // DOM REFERENCES
+    var loginPage = document.getElementById('loginPage');
+    var homePage = document.getElementById('homePage');
+    var loginForm = document.getElementById('loginForm');
+    var emailInput = document.getElementById('email');
+    var passwordInput = document.getElementById('password');
+    var mfaInput = document.getElementById('mfaCode');
+    var userEmailDisplay = document.getElementById('userEmailDisplay');
+    var logoutBtn = document.getElementById('logoutBtn');
+
+    // PAGE SWITCHING
+    function showLogin() {
+      loginPage.hidden = false;
+      homePage.hidden = true;
+      emailInput.value = '';
+      passwordInput.value = '';
+      mfaInput.value = '';
+    }
+
+    function showHome(email) {
+      loginPage.hidden = true;
+      homePage.hidden = false;
+      userEmailDisplay.textContent = email;
+    }
+
+    // LOGIN HANDLER
+    function handleLogin(event) {
+      event.preventDefault();
+
+      var email = emailInput.value.trim();
+      var password = passwordInput.value;
+      var mfaCode = mfaInput.value.trim();
+
+      if (!email || email.indexOf('@') === -1) {
+        alert('Please enter a valid email address.');
+        return;
+      }
+      if (!password || password.length < 3) {
+        alert('Password must be at least 3 characters (demo).');
+        return;
+      }
+      if (!/^\d{6}$/.test(mfaCode)) {
+        alert('Please enter a 6-digit authentication code (e.g., 123456).');
+        return;
+      }
+
+      showHome(email);
+    }
+
+    // LOGOUT HANDLER
+    function handleLogout() {
+      showLogin();
+    }
+
+    // EVENT BINDING
+    loginForm.addEventListener('submit', handleLogin);
+    logoutBtn.addEventListener('click', handleLogout);
+
+    // INITIAL STATE
+    showLogin();
+  </script>
+</body>
+</html>
