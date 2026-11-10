@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MFA demo with signup</title>
+</head>
+<body>
+
+  <!-- LOGIN PAGE (also holds signup toggle) -->
+  <div id="loginPage">
+    <h1>Sign in</h1>
+
+    <form id="loginForm">
+      <div>
+        <label for="email">Email</label><br>
+        <input type="email" id="email" value="" required>
+      </div>
+      <div>
+        <label for="password">Password</label><br>
+        <input type="password" id="password" value="" required>
+      </div>
+      <div>
+        <label for="mfaCode">Authentication code (6-digit)</label><br>
+        <input type="text" id="mfaCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" value="" required>
+      </div>
+      <button type="submit">Verify &amp; sign in</button>
+    </form>
+
+    <p style="margin-top: 1.5rem;">
+      <a href="#" id="showSignupLink">No account? Sign up</a>
+    </p>
+  </div>
+
+  <!-- SIGNUP PAGE (hidden by default) -->
+  <div id="signupPage" hidden>
+    <h1>Create account</h1>
+
+    <form id="signupForm">
+      <div>
+        <label for="signupEmail">Email</label><br>
+        <input type="email" id="signupEmail" value="" required>
+      </div>
+      <div>
+        <label for="signupPassword">Password</label><br>
+        <input type="password" id="signupPassword" value="" required>
+      </div>
+      <div>
+        <label for="signupMfa">Authentication code (6-digit)</label><br>
+        <input type="text" id="signupMfa" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" value="" required>
+      </div>
+      <button type="submit">Register</button>
+    </form>
+
+    <p style="margin-top: 1rem;">
+      <a href="#" id="showLoginLink">Back to sign in</a>
+    </p>
+  </div>
+
+  <!-- HOMEPAGE (authenticated) -->
+  <div id="homePage" hidden>
+    <h1>Home</h1>
+    <p>Signed in as: <span id="userEmailDisplay"></span></p>
+
+    <button id="logoutBtn">Sign out</button>
+  </div>
+
+  <script>
+    // DOM REFERENCES
+    var loginPage = document.getElementById('loginPage');
+    var signupPage = document.getElementById('signupPage');
+    var homePage = document.getElementById('homePage');
+    var loginForm = document.getElementById('loginForm');
+    var signupForm = document.getElementById('signupForm');
+    var emailInput = document.getElementById('email');
+    var passwordInput = document.getElementById('password');
+    var mfaInput = document.getElementById('mfaCode');
+    var signupEmail = document.getElementById('signupEmail');
+    var signupPassword = document.getElementById('signupPassword');
+    var signupMfa = document.getElementById('signupMfa');
+    var userEmailDisplay = document.getElementById('userEmailDisplay');
+    var logoutBtn = document.getElementById('logoutBtn');
+    var showSignupLink = document.getElementById('showSignupLink');
+    var showLoginLink = document.getElementById('showLoginLink');
+
+    // LOCAL STORAGE (in-memory, resets on page close)
+    var registeredUsers = [];
+
+    // PAGE SWITCHING
+    function showLogin() {
+      loginPage.hidden = false;
+      signupPage.hidden = true;
+      homePage.hidden = true;
+      emailInput.value = '';
+      passwordInput.value = '';
+      mfaInput.value = '';
+      signupEmail.value = '';
+      signupPassword.value = '';
+      signupMfa.value = '';
+    }
+
+    function showSignup() {
+      loginPage.hidden = true;
+      signupPage.hidden = false;
+      homePage.hidden = true;
+      signupEmail.value = '';
+      signupPassword.value = '';
+      signupMfa.value = '';
+    }
+
+    function showHome(email) {
+      loginPage.hidden = true;
+      signupPage.hidden = true;
+      homePage.hidden = false;
+      userEmailDisplay.textContent = email;
+    }
+
+    // FIND USER BY EMAIL
+    function findUser(email) {
+      for (var i = 0; i < registeredUsers.length; i++) {
+        if (registeredUsers[i].email === email) {
+          return registeredUsers[i];
+        }
+      }
+      return null;
+    }
+
+    // SIGNUP HANDLER (stores user in memory, no auth check needed)
+    function handleSignup(event) {
+      event.preventDefault();
+
+      var email = signupEmail.value.trim();
+      var password = signupPassword.value;
+      var mfaCode = signupMfa.value.trim();
+
+      if (!email || email.indexOf('@') === -1) {
+        alert('Please enter a valid email address.');
+        return;
+      }
+      if (!password || password.length < 3) {
+        alert('Password must be at least 3 characters (demo).');
+        return;
+      }
+      if (!/^\d{6}$/.test(mfaCode)) {
+        alert('Please enter a 6-digit authentication code (e.g., 123456).');
+        return;
+      }
+      if (findUser(email)) {
+        alert('An account with that email already exists. Please sign in.');
+        return;
+      }
+
+      registeredUsers.push({ email: email, password: password, mfaCode: mfaCode });
+      alert('Account created! You can now sign in.');
+      showLogin();
+      emailInput.value = email;
+    }
+
+    // LOGIN HANDLER (matches against registered users)
+    function handleLogin(event) {
+      event.preventDefault();
+
+      var email = emailInput.value.trim();
+      var password = passwordInput.value;
+      var mfaCode = mfaInput.value.trim();
+
+      if (!email || email.indexOf('@') === -1) {
+        alert('Please enter a valid email address.');
+        return;
+      }
+      if (!password || password.length < 3) {
+        alert('Password must be at least 3 characters (demo).');
+        return;
+      }
+      if (!/^\d{6}$/.test(mfaCode)) {
+        alert('Please enter a 6-digit authentication code (e.g., 123456).');
+        return;
+      }
+
+      var user = findUser(email);
+      if (!user) {
+        alert('No account found with that email. Please sign up.');
+        return;
+      }
+      if (user.password !== password) {
+        alert('Incorrect password. Please try again.');
+        return;
+      }
+      if (user.mfaCode !== mfaCode) {
+        alert('Incorrect authentication code. Please try again.');
+        return;
+      }
+
+      showHome(email);
+    }
+
+    // LOGOUT HANDLER
+    function handleLogout() {
+      showLogin();
+    }
+
+    // EVENT BINDING
+    loginForm.addEventListener('submit', handleLogin);
+    signupForm.addEventListener('submit', handleSignup);
+    logoutBtn.addEventListener('click', handleLogout);
+    showSignupLink.addEventListener('click', function (e) {
+      e.preventDefault();
+      showSignup();
+    });
+    showLoginLink.addEventListener('click', function (e) {
+      e.preventDefault();
+      showLogin();
+    });
+
+    // INITIAL STATE
+    showLogin();
+  </script>
+</body>
+</html>
